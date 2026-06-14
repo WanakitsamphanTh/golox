@@ -27,11 +27,11 @@ type Scanner struct {
 
 func NewScanner(source string) *Scanner {
 	return &Scanner{
-		source: source,
-		tokens: []Token{},
-		start: int16(0),
+		source:  source,
+		tokens:  []Token{},
+		start:   int16(0),
 		current: int16(0),
-		line: int16(1),
+		line:    int16(1),
 	}
 }
 
@@ -77,11 +77,12 @@ func (s *Scanner) scanToken() error {
 		s.addToken(SLASH, nil)
 	case '*':
 		s.addToken(STAR, nil)
-	case '#': {
-		for s.peek() != '\n' && !s.isAtEnd() {
-			s.advance()
+	case '#':
+		{
+			for s.peek() != '\n' && !s.isAtEnd() {
+				s.advance()
+			}
 		}
-	}
 	case '!':
 		if s.matchNext('=') {
 			s.addToken(BANG_EQUAL, nil)
@@ -112,6 +113,8 @@ func (s *Scanner) scanToken() error {
 		s.line++
 	case '"':
 		err = s.stringLiteral()
+	case ':':
+		s.addToken(COLON, nil)
 	default:
 		// parse numbers
 		if isDigit(c) {
@@ -164,33 +167,33 @@ func (s *Scanner) peekNext() byte {
 	if s.isAtEnd() {
 		return '\x00'
 	}
-	return s.source[s.current + 1]
+	return s.source[s.current+1]
 }
 
 func (s *Scanner) stringLiteral() error {
 	literal := ""
 	var char byte
 	for s.peek() != '"' && !s.isAtEnd() {
-      if s.peek() == '\n' {
-		s.line++;
-	  }
-	  char = s.advance()
-	  if char == '\\' {
-		switch s.advance() {
-		case 'n':
-			char = '\n'
-		case 't':
-			char = '\t'
-		case '\\':
-			char = '\\'
-		case '"':
-			char = '"' 
-		default:
-			return &SyntaxError{s.line, "Unknown string format"}
+		if s.peek() == '\n' {
+			s.line++
 		}
-	  }
-	  literal = literal + string(char)
-    }
+		char = s.advance()
+		if char == '\\' {
+			switch s.advance() {
+			case 'n':
+				char = '\n'
+			case 't':
+				char = '\t'
+			case '\\':
+				char = '\\'
+			case '"':
+				char = '"'
+			default:
+				return &SyntaxError{s.line, "Unknown string format"}
+			}
+		}
+		literal = literal + string(char)
+	}
 	if s.isAtEnd() {
 		return &SyntaxError{s.line, "Unterminated string."}
 	}
@@ -213,7 +216,7 @@ func (s *Scanner) parseNumber() error {
 	}
 	value, err := strconv.ParseFloat(s.source[s.start:s.current], 64)
 	if err != nil {
-		return &SyntaxError{s.line,fmt.Sprintf("Invalid number: %s", s.source[s.start:s.current])}
+		return &SyntaxError{s.line, fmt.Sprintf("Invalid number: %s", s.source[s.start:s.current])}
 	}
 	s.addToken(NUMBER, value)
 

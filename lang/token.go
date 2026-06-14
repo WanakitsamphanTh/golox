@@ -16,11 +16,12 @@ const (
 	DOT
 	MINUS
 	PLUS
+	COLON
 	SEMICOLON
 	SLASH
 	STAR
 	SHARP
-	
+
 	// Two character tokens.
 	BANG
 	BANG_EQUAL
@@ -63,7 +64,7 @@ type Token struct {
 	Type    Keyword
 	Lexeme  string
 	Literal any
-	Line int16
+	Line    int16
 }
 
 func (t Token) String() string {
@@ -73,7 +74,6 @@ func (t Token) String() string {
 func NewToken(Type Keyword, Lexeme string, Literal any, line int16) Token {
 	return Token{Type, Lexeme, Literal, line}
 }
-
 
 func mapKeyword(lexeme string) Keyword {
 	switch lexeme {

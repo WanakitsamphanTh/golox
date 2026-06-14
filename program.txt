@@ -9,12 +9,26 @@ class Record {
     }
 }
 
-print("Name: ");
-var name = scan();
-print("Age: ");
-var age = scanNumber();
-print("Address: ");
-var addr = scan();
+
+var name = "Kobayashi";
+var age = 20;
+var addr = "Sendai";
 
 var record = Record(name,age,addr);
 record.print();
+
+class Being {
+    fun eat() {
+        printLn("A living being is eating");
+    }
+}
+
+class Human : Being {
+    fun talk() {
+        printLn("A Human is talking");
+    }
+}
+
+var human = Human();
+human.talk();
+human.eat();

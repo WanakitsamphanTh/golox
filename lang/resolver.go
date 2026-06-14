@@ -359,6 +359,12 @@ func (c *ClassDecl) Resolve() error {
 	beginScope()
 	defer endScope()
 
+	if c.super != nil {
+		if c.name == c.super.name {
+			return &SyntaxError{c.name.Line, "A class cannot inherit from itself."}
+		}
+	}
+
 	scope, err := scopes.peek()
 	if err != nil {
 		return err

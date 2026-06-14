@@ -2,13 +2,26 @@ package lang
 
 type ClassDecl struct {
 	name    Token
+	super   *Variable
 	methods []*FnDecl
 }
 
 // type Class implements statement
 func (c *ClassDecl) Execute() disruptive {
 	current_env.Define(c.name.Lexeme, nil)
-	class := &Class{c.name.Lexeme, make(map[string]*Function)}
+
+	var superClass *Class = nil
+	if c.super != nil {
+		super := c.super.Eval()
+		switch super := super.(type) {
+		case *Class:
+			superClass = super
+		default:
+			panic("A super class must be a class")
+		}
+	}
+
+	class := &Class{c.name.Lexeme, superClass, make(map[string]*Function)}
 
 	for _, methodDecl := range c.methods {
 		method := &Function{methodDecl, current_env}
@@ -25,6 +38,7 @@ func (c *ClassDecl) Execute() disruptive {
 
 type Class struct {
 	name    string
+	sup     *Class
 	methods map[string]*Function
 }
 
@@ -48,6 +62,11 @@ func (c *Class) arity() int {
 
 func (c *Class) lookUpMethod(name string) (*Function, bool) {
 	fn, ok := c.methods[name]
+	if !ok {
+		if c.sup != nil {
+			return c.sup.lookUpMethod(name)
+		}
+	}
 	return fn, ok
 }
 
@@ -80,11 +99,13 @@ func (expr *Get) Eval() any {
 	if expr.name.Lexeme == obj.class.name {
 		panic("Cannot access constructor after object initialization")
 	}
+
 	method, ok := obj.class.lookUpMethod(expr.name.Lexeme)
 	if ok {
 		method = method.bind(obj)
 		return method
 	}
+
 	panic("Can't find property " + expr.name.Lexeme + " in " + obj.class.name)
 }
 

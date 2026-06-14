@@ -78,7 +78,17 @@ func (p *Parser) classDecl() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, err = p.consume(LEFT_BRACE, "Expect left bracket after class name")
+
+	var super *Variable = nil
+	if p.match(COLON) {
+		superClass, err := p.consume(IDENTIFIER, "Expect a class name after ':'.")
+		if err != nil {
+			return nil, err
+		}
+		super = &Variable{superClass}
+	}
+
+	_, err = p.consume(LEFT_BRACE, "Expect left bracket after class name or superclass")
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +106,7 @@ func (p *Parser) classDecl() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ClassDecl{name, methods}, nil
+	return &ClassDecl{name, super, methods}, nil
 }
 
 func (p *Parser) fnDecl(kind string) (Statement, error) {
