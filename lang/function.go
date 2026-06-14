@@ -7,6 +7,7 @@ type FunctionType int
 const (
 	NONE = iota
 	FUNCTION
+	METHOD
 )
 
 type Callable interface {
@@ -23,6 +24,12 @@ type Function struct {
 
 func (f *Function) arity() int {
 	return len(f.decl.params)
+}
+
+func (f *Function) bind(instance *Instance) *Function {
+	env := NewEnvironment(f.closure, true)
+	env.Define("this", instance)
+	return &Function{f.decl, env}
 }
 
 func (f *Function) call(params []any) (any, disruptive) {

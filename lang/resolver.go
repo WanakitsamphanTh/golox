@@ -47,6 +47,7 @@ func (s *ScopeStack) peek() (map[string]bool, error) {
 var scopes ScopeStack = ScopeStack{}
 var locals map[Exp]int = make(map[Exp]int)
 var currentFn FunctionType = NONE
+var inClass bool = false
 
 func beginScope() {
 	scopes.push(make(map[string]bool))
@@ -344,4 +345,54 @@ func (v *BreakStmt) Resolve() error {
 		return &SyntaxError{v.keyword.Line, "break statement outside of a loop"}
 	}
 	return nil
+}
+
+func (c *ClassDecl) Resolve() error {
+	enclosingClass := inClass
+	inClass = true
+	defer func() {
+		inClass = enclosingClass
+	}()
+
+	declare(c.name)
+	define(c.name.Lexeme)
+	beginScope()
+	defer endScope()
+
+	scope, err := scopes.peek()
+	if err != nil {
+		return err
+	}
+	scope["this"] = true
+	for _, fn := range c.methods {
+		err := resolveFunction(fn, METHOD)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (expr *Get) Resolve() error {
+	return expr.obj.Resolve()
+}
+
+func (expr *Set) Resolve() error {
+	err := expr.obj.Resolve()
+	if err != nil {
+		return err
+	}
+	err = expr.val.Resolve()
+	if err != nil {
+		return err
+	}
+	return err
+}
+
+func (expr *This) Resolve() error {
+	if !inClass {
+		return &SyntaxError{expr.keyword.Line, "this can only be defined inside a function"}
+	}
+	return resolveLocal(expr, expr.keyword.Lexeme)
 }

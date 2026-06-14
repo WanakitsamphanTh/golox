@@ -67,7 +67,36 @@ func (p *Parser) declaration() (Statement, error) {
 	if p.match(FUN) {
 		return p.fnDecl("function")
 	}
+	if p.match(CLASS) {
+		return p.classDecl()
+	}
 	return p.statement()
+}
+
+func (p *Parser) classDecl() (Statement, error) {
+	name, err := p.consume(IDENTIFIER, "Expect class name")
+	if err != nil {
+		return nil, err
+	}
+	_, err = p.consume(LEFT_BRACE, "Expect left bracket after class name")
+	if err != nil {
+		return nil, err
+	}
+	var methods []*FnDecl
+	for !p.check(RIGHT_BRACE) {
+		p.consume(FUN, "Expect fun keyword")
+		methodDecl, err := p.fnDecl("function")
+		if err != nil {
+			return nil, err
+		}
+		method := methodDecl.(*FnDecl)
+		methods = append(methods, method)
+	}
+	_, err = p.consume(RIGHT_BRACE, "Expect right bracket after class definition")
+	if err != nil {
+		return nil, err
+	}
+	return &ClassDecl{name, methods}, nil
 }
 
 func (p *Parser) fnDecl(kind string) (Statement, error) {
@@ -104,6 +133,7 @@ func (p *Parser) fnDecl(kind string) (Statement, error) {
 	}
 	body, err := p.newBlock()
 	if err != nil {
+		p.consume(RIGHT_BRACE, "Expect '}' brace after function body")
 		return nil, err
 	}
 
@@ -309,11 +339,14 @@ func (p *Parser) assignment() (Exp, error) {
 		if err != nil {
 			return nil, err
 		}
-		var_expr, ok := expr.(*Variable)
-		if !ok {
+		switch var_expr := expr.(type) {
+		case *Variable:
+			return &Assignment{var_expr.name, val}, nil
+		case *Get:
+			return &Set{var_expr.obj, var_expr.name, val}, nil
+		default:
 			return nil, raiseError(equals, "Invalid assignment target")
 		}
-		return &Assignment{var_expr.name, val}, nil
 	}
 	return expr, nil
 }
@@ -420,6 +453,12 @@ func (p *Parser) call() (Exp, error) {
 			if err != nil {
 				return nil, err
 			}
+		} else if p.match(DOT) {
+			name, err := p.consume(IDENTIFIER, "Expect field/method name")
+			if err != nil {
+				return nil, err
+			}
+			expr = &Get{expr, name}
 		} else {
 			break
 		}
@@ -471,6 +510,9 @@ func (p *Parser) primary() (Exp, error) {
 			return nil, err
 		}
 		return &GroupingExp{expr}, nil
+	}
+	if p.match(THIS) {
+		return &This{p.previous()}, nil
 	}
 	if p.match(IDENTIFIER) {
 		return &Variable{p.previous()}, nil

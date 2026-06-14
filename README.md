@@ -27,20 +27,20 @@ I'm currently studying formal languages and decided to build an interpreter for 
 **grouping** &rarr; `(` expression `)`
 
 **expression** &rarr; assignment \
-**assignment** &rarr; IDENTIFIER `=` assignment | equality \
+**assignment** &rarr; (call `.`)? IDENTIFIER `=` assignment | equality \
 **equality** &rarr; comparison [(`==` | `!=`) comparison]* \
 **comparison** &rarr; term [(`>` | `>=` | `<` | `<=`) term]* \
 **term** &rarr; factor [(`+` | `-`) factor]* \
 **factor** &rarr; unary [(`*` | `/`) unary]* \
 **unary** &rarr; (`-`|`!`) unary | call \
-**call** &rarr; primary [`(` arguments?`)`]* \
-**primary** &rarr; literal | grouping \
+**call** &rarr; primary [`(` arguments?`)` | `.` identifier]* \
+**primary** &rarr; literal | grouping | `this` \
 **logic_and** &rarr; equality [`and` equality]* \
 **logic_or** &rarr; logic_and [`or` logic_and]* 
 
 ## Syntax Grammar
 **program** &rarr; declaration* EOF \
-**declaration** &rarr; varDecl | funcDecl | statement \
+**declaration** &rarr; classDecl | varDecl | funcDecl | statement \
 **statement** &rarr; exprStmt | printStmt | ifStmt | forStmt | whileStmt | returnStmt | block \
 **exprStmt** &rarr; expression `;` \
 **printStmt** &rarr; `print` expression `;`  \
@@ -51,7 +51,8 @@ I'm currently studying formal languages and decided to build an interpreter for 
 **varDecl** &rarr; `var` identifier [`=` expression]? `;` \
 **funcDecl** &rarr; `func` identifier `(` parameters? `)` block \
 **block** &rarr; `{` statement* `}` \
-**arguments** &rarr; identifier [`,` identifier]*
+**arguments** &rarr; identifier [`,` identifier]* \
+**classDecl** &rarr; `class` identifier `{` funcDecl `}` `;`
 
 ## Key differences
 - While the tutorial implements interpreter with Visitor pattern, which means statement executions and expression evaluations are done via visitor objects, expression objects implement Exp(ression) interface with Eval() and statement objects implement Statement interface with Execute().
