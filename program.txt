@@ -1,17 +1,20 @@
 class Record {
+    fun Record(name, age, addr) {
+        this.name = name;
+        this.age = age;
+        this.addr = addr;
+    }
     fun print(){
         printLn(this.name + " " + this.age + " " + this.addr);
     }
 }
 
-fun inputRecord(record) {
-    record.name = scan();
-    record.age = scanNumber();
-    record.addr = scan();
-}
+print("Name: ");
+var name = scan();
+print("Age: ");
+var age = scanNumber();
+print("Address: ");
+var addr = scan();
 
-var record = Record();
-
-inputRecord(record);
-
+var record = Record(name,age,addr);
 record.print();

@@ -31,10 +31,19 @@ type Class struct {
 // type Class implements Callable (as constructor)
 func (c *Class) call(params []any) (any, disruptive) {
 	instance := &Instance{c, make(map[string]any)}
+	constructor, ok := c.lookUpMethod(c.name)
+	if ok {
+		constructor.bind(instance).call(params)
+	}
+
 	return instance, nil
 }
 
 func (c *Class) arity() int {
+	constructor, ok := c.lookUpMethod(c.name)
+	if ok {
+		return constructor.arity()
+	}
 	return 0
 }
 
