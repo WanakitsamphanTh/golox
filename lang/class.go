@@ -35,7 +35,6 @@ func (c *Class) call(params []any) (any, disruptive) {
 	if ok {
 		constructor.bind(instance).call(params)
 	}
-
 	return instance, nil
 }
 
@@ -78,6 +77,9 @@ func (expr *Get) Eval() any {
 		return val
 	}
 
+	if expr.name.Lexeme == obj.class.name {
+		panic("Cannot access constructor after object initialization")
+	}
 	method, ok := obj.class.lookUpMethod(expr.name.Lexeme)
 	if ok {
 		method = method.bind(obj)
