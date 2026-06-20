@@ -1,5 +1,13 @@
 package lang
 
+type ClassType int
+
+const (
+	NOT_CLASS ClassType = iota
+	IS_CLASS
+	IS_SUBCLASS
+)
+
 type ClassDecl struct {
 	name    Token
 	super   *Variable
@@ -8,7 +16,6 @@ type ClassDecl struct {
 
 // type Class implements statement
 func (c *ClassDecl) Execute() disruptive {
-	current_env.Define(c.name.Lexeme, nil)
 
 	var superClass *Class = nil
 	if c.super != nil {
@@ -19,6 +26,14 @@ func (c *ClassDecl) Execute() disruptive {
 		default:
 			panic("A super class must be a class")
 		}
+	}
+
+	current_env.Define(c.name.Lexeme, nil)
+
+	if superClass != nil {
+		NewNestedEnvironment(false)
+		defer RetractEnvironment()
+		current_env.Define("super", superClass)
 	}
 
 	class := &Class{c.name.Lexeme, superClass, make(map[string]*Function)}
@@ -133,4 +148,20 @@ type This struct {
 
 func (expr *This) Eval() any {
 	return LookUpVariable(expr.keyword.Lexeme, expr)
+}
+
+type Super struct {
+	keyword Token
+	method  Token
+}
+
+func (sup *Super) Eval() any {
+	distance := locals[sup]
+	superClass := current_env.GetAt(distance, "super").(*Class)
+	obj := current_env.GetAt(distance-1, "this").(*Instance)
+	method, ok := superClass.lookUpMethod(sup.method.Lexeme)
+	if !ok {
+		panic("Error : No such method in the superclass")
+	}
+	return method.bind(obj)
 }

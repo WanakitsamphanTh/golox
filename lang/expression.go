@@ -18,7 +18,7 @@ func (u UnaryExp) Eval() any {
 	case MINUS:
 		return -u.Right.Eval().(float64)
 	case BANG:
-		return isTruthy(u.Right.Eval())
+		return !isTruthy(u.Right.Eval())
 	}
 	return u.Right.Eval()
 }

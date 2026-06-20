@@ -527,6 +527,17 @@ func (p *Parser) primary() (Exp, error) {
 	if p.match(IDENTIFIER) {
 		return &Variable{p.previous()}, nil
 	}
+	if p.match(SUPER) {
+		keyword := p.previous()
+		if _, err := p.consume(DOT, "Expect dot after `super`"); err != nil {
+			return nil, err
+		}
+		method, err := p.consume(IDENTIFIER, "Expect method name")
+		if err != nil {
+			return nil, err
+		}
+		return &Super{keyword, method}, nil
+	}
 	return nil, raiseError(p.peek(), "Expect expression")
 }
 

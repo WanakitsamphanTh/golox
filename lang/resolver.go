@@ -47,7 +47,7 @@ func (s *ScopeStack) peek() (map[string]bool, error) {
 var scopes ScopeStack = ScopeStack{}
 var locals map[Exp]int = make(map[Exp]int)
 var currentFn FunctionType = NONE
-var inClass bool = false
+var currentClass ClassType = NOT_CLASS
 
 func beginScope() {
 	scopes.push(make(map[string]bool))
@@ -348,27 +348,43 @@ func (v *BreakStmt) Resolve() error {
 }
 
 func (c *ClassDecl) Resolve() error {
-	enclosingClass := inClass
-	inClass = true
+	enclosingClass := currentClass
 	defer func() {
-		inClass = enclosingClass
+		currentClass = enclosingClass
 	}()
 
 	declare(c.name)
 	define(c.name.Lexeme)
-	beginScope()
-	defer endScope()
 
 	if c.super != nil {
 		if c.name == c.super.name {
 			return &SyntaxError{c.name.Line, "A class cannot inherit from itself."}
 		}
+
+		currentClass = IS_SUBCLASS
+		if err := c.super.Resolve(); err != nil {
+			return err
+		}
+
+		beginScope()
+		defer endScope()
+		scope, err := scopes.peek()
+		if err != nil {
+			return err
+		}
+		scope["super"] = true
+	} else {
+		currentClass = IS_CLASS
 	}
+
+	beginScope()
+	defer endScope()
 
 	scope, err := scopes.peek()
 	if err != nil {
 		return err
 	}
+
 	scope["this"] = true
 	for _, fn := range c.methods {
 		err := resolveFunction(fn, METHOD)
@@ -397,8 +413,19 @@ func (expr *Set) Resolve() error {
 }
 
 func (expr *This) Resolve() error {
-	if !inClass {
+	if currentClass == NOT_CLASS {
 		return &SyntaxError{expr.keyword.Line, "this can only be defined inside a function"}
 	}
 	return resolveLocal(expr, expr.keyword.Lexeme)
+}
+
+func (sup *Super) Resolve() error {
+	if currentClass == NOT_CLASS {
+		return fmt.Errorf("Can't use 'super' outside of a class.")
+	}
+	if currentClass != IS_SUBCLASS {
+		return fmt.Errorf("Can't use 'super' in non-subclass.")
+	}
+	resolveLocal(sup, sup.keyword.Lexeme)
+	return nil
 }

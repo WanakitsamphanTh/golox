@@ -1,34 +1,17 @@
-class Record {
-    fun Record(name, age, addr) {
+class LivingThing {
+    fun eat(name) {
+        printLn(name + " is eating");
+    }
+}
+
+class Human : LivingThing {
+    fun Human(name) {
         this.name = name;
-        this.age = age;
-        this.addr = addr;
     }
-    fun print(){
-        printLn(this.name + " " + this.age + " " + this.addr);
-    }
-}
-
-
-var name = "Kobayashi";
-var age = 20;
-var addr = "Sendai";
-
-var record = Record(name,age,addr);
-record.print();
-
-class Being {
     fun eat() {
-        printLn("A living being is eating");
+        super.eat(this.name);
     }
 }
 
-class Human : Being {
-    fun talk() {
-        printLn("A Human is talking");
-    }
-}
-
-var human = Human();
-human.talk();
-human.eat();
+var man = Human("man");
+man.eat();
